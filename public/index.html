@@ -157,7 +157,7 @@
           <div style="position:relative;width:100%;height:240px;">
             <canvas id="radarChart" role="img" aria-label="Radar chart profil swing"></canvas>
           </div>
-          <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:6px;justify-content:center;">
+          <div id="radarLegend" style="display:flex;flex-wrap:wrap;gap:12px;margin-top:6px;justify-content:center;">
             <span style="display:flex;align-items:center;gap:4px;font-size:11px;color:var(--muted);"><span style="width:10px;height:3px;background:#d97706;border-radius:2px;display:inline-block;"></span>Swing kamu</span>
             <span style="display:flex;align-items:center;gap:4px;font-size:11px;color:var(--muted);"><span style="width:10px;height:3px;background:rgba(22,163,74,0.5);border-radius:2px;display:inline-block;"></span>Target (70)</span>
           </div>
@@ -230,15 +230,44 @@ async function loadFiles(fileList){
         };img.src=e.target.result;
       };reader.readAsDataURL(file);
     });
-    const phases=['Address','Takeaway','Backswing','Top of Swing','Downswing','Impact','Follow Through','Finish','Bonus'];
-    frames.push({...result,phase:phases[frames.length]||('Frame '+(frames.length+1))});
+    frames.push({...result,phase:'Menganalisa...'});
   }
   renderThumbs();
   document.getElementById('analyzeSection').style.display='flex';
   document.getElementById('resetBtn').style.display='block';
   document.getElementById('chatInput').disabled=false;
   document.getElementById('sendBtn').disabled=false;
-  setStatus(`${frames.length} foto siap. Klik Analisa.`);
+  setStatus(`${frames.length} foto diupload. Mengklasifikasikan fase swing...`,'run');
+  await classifyPhases();
+  setStatus(`${frames.length} foto siap — fase terdeteksi. Klik Analisa.`,'ok');
+}
+
+async function classifyPhases(){
+  const imageContent=frames.map((f,i)=>({type:'image_url',image_url:{url:`data:image/jpeg;base64,${f.base64}`,detail:'low'}}));
+  const prompt=`You are a golf swing expert. I will show you ${frames.length} golf swing images. For EACH image, identify the golf swing phase based on the golfer's actual body and club position.
+
+Swing phases: Address, Takeaway, Backswing, Top of Swing, Downswing, Impact, Follow Through, Finish
+
+Respond ONLY with a raw JSON array (no markdown, no backticks) with exactly ${frames.length} items:
+[{"index":0,"phase":"<detected phase>","confidence":"high|medium|low"},...]
+
+Look at actual body position: club position, arm position, weight distribution, rotation degree.`;
+  try{
+    const res=await fetch(PROXY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({service:'chat',payload:{model:'gpt-4o',max_tokens:300,messages:[{role:'user',content:[...imageContent,{type:'text',text:prompt}]}]}})});
+    const data=await res.json();
+    if(data.error)throw new Error(data.error.message);
+    const raw=data.choices[0].message.content.replace(/```json|```/g,'').trim();
+    const classified=JSON.parse(raw);
+    classified.forEach(c=>{
+      if(frames[c.index]) frames[c.index].phase=c.phase;
+    });
+    renderThumbs();
+  }catch(e){
+    console.warn('Phase classification failed:',e.message);
+    const fallback=['Address','Takeaway','Backswing','Top of Swing','Downswing','Impact','Follow Through','Finish','Bonus'];
+    frames.forEach((f,i)=>{ if(f.phase==='Menganalisa...') f.phase=fallback[i]||('Frame '+(i+1)); });
+    renderThumbs();
+  }
 }
 
 function renderThumbs(){
@@ -288,22 +317,38 @@ function renderReport(d){
   const ins=document.getElementById('insightBox');
   ins.innerHTML=`<strong>Coach insight:</strong> ${d.insight||d.summary}`;ins.style.display='block';
   renderDrillCards();
-  if(d.radar) renderRadar(d.radar);
+  if(d.radar) renderRadar(d.radar, d.overall_score);
   addMsg('ai',`<strong>Analisa selesai!</strong> Skor overall: <strong>${d.overall_score}/100</strong><br><br>${d.summary}`);
 }
 
 let radarChartInstance = null;
-function renderRadar(r){
+function renderRadar(r, overallScore){
   document.getElementById('radarCard').style.display='block';
   const ctx = document.getElementById('radarChart').getContext('2d');
   if(radarChartInstance) radarChartInstance.destroy();
+
+  let targetVal, targetLabel, targetColor;
+  if(overallScore >= 85){
+    targetVal=95; targetLabel='Target Pro (95)'; targetColor='rgba(124,58,237,0.5)';
+  } else if(overallScore >= 70){
+    targetVal=85; targetLabel='Target Semi-Pro (85)'; targetColor='rgba(59,130,246,0.5)';
+  } else {
+    targetVal=70; targetLabel='Target Amatir (70)'; targetColor='rgba(22,163,74,0.45)';
+  }
+
+  // Update legend labels
+  const legendEl=document.getElementById('radarLegend');
+  if(legendEl) legendEl.innerHTML=`
+    <span style="display:flex;align-items:center;gap:4px;font-size:11px;color:var(--muted);"><span style="width:10px;height:3px;background:#d97706;border-radius:2px;display:inline-block;"></span>Swing kamu</span>
+    <span style="display:flex;align-items:center;gap:4px;font-size:11px;color:var(--muted);"><span style="width:10px;height:3px;border-radius:2px;display:inline-block;background:${targetColor.replace('0.5','1').replace('0.45','1')};"></span>${targetLabel}</span>`;
+
   radarChartInstance = new Chart(ctx,{
     type:'radar',
     data:{
       labels:['Setup','Backswing','Power','Impact','Follow Through','Keseimbangan'],
       datasets:[
         {label:'Swing kamu',data:[r.setup,r.backswing,r.power,r.impact,r.follow_through,r.balance],borderColor:'#d97706',backgroundColor:'rgba(217,119,6,0.12)',borderWidth:2,pointBackgroundColor:'#d97706',pointRadius:4},
-        {label:'Target',data:[70,70,70,70,70,70],borderColor:'rgba(22,163,74,0.45)',backgroundColor:'rgba(22,163,74,0.05)',borderWidth:1.5,pointBackgroundColor:'rgba(22,163,74,0.5)',pointRadius:3,borderDash:[4,3]}
+        {label:targetLabel,data:[targetVal,targetVal,targetVal,targetVal,targetVal,targetVal],borderColor:targetColor,backgroundColor:targetColor.replace('0.5','0.05').replace('0.45','0.05'),borderWidth:1.5,pointBackgroundColor:targetColor,pointRadius:3,borderDash:[4,3]}
       ]
     },
     options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{r:{min:0,max:100,ticks:{stepSize:25,font:{size:10},color:'#9ca3af',backdropColor:'transparent'},grid:{color:'rgba(156,163,175,0.15)'},angleLines:{color:'rgba(156,163,175,0.15)'},pointLabels:{font:{size:11},color:'#6b7280'}}}}
