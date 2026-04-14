@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SwingIQ — AI Golf Analyzer</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#f9fafb;--card:#ffffff;--border:#e5e7eb;--text:#111827;--muted:#6b7280;--accent:#2563eb;--green:#16a34a;--red:#dc2626;--amber:#d97706;--green-bg:#dcfce7;--red-bg:#fee2e2;--amber-bg:#fef3c7;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;min-height:100vh;}
+  header{background:white;border-bottom:1px solid var(--border);padding:14px 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;}
+  .logo{font-size:18px;font-weight:600;}.logo span{color:var(--accent);}
+  .badge{font-size:11px;background:var(--accent);color:white;padding:3px 10px;border-radius:20px;}
+  .powered{font-size:11px;color:var(--muted);}
+  .main{max-width:1100px;margin:0 auto;padding:20px;display:grid;grid-template-columns:1fr 360px;gap:18px;}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden;}
+  .card-header{padding:12px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+  .card-title{font-size:13px;font-weight:500;}
+  .card-body{padding:14px 16px;}
+  .upload-zone{border:2px dashed var(--border);border-radius:10px;padding:28px;text-align:center;cursor:pointer;transition:all .2s;}
+  .upload-zone:hover{border-color:var(--accent);background:#eff6ff;}
+  .upload-icon{font-size:28px;margin-bottom:8px;}
+  .upload-title{font-size:14px;font-weight:500;margin-bottom:3px;}
+  .upload-sub{font-size:12px;color:var(--muted);}
+  .thumb-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;}
+  .thumb-item{position:relative;width:64px;border-radius:6px;overflow:hidden;border:1.5px solid var(--border);}
+  .thumb-item img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;}
+  .thumb-label{font-size:9px;text-align:center;padding:2px;background:white;color:var(--muted);}
+  .thumb-del{position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:rgba(0,0,0,0.6);border:none;cursor:pointer;color:white;font-size:9px;display:flex;align-items:center;justify-content:center;}
+  .btn{padding:9px 16px;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;border:1px solid var(--border);background:white;color:var(--text);transition:all .15s;font-family:inherit;}
+  .btn:hover:not(:disabled){background:var(--bg);}
+  .btn:disabled{opacity:.4;cursor:not-allowed;}
+  .btn.primary{background:var(--accent);color:white;border-color:var(--accent);}
+  .btn.primary:hover:not(:disabled){background:#1d4ed8;}
+  .btn.w-full{width:100%;}
+  .status{padding:8px 12px;border-radius:8px;font-size:12px;background:var(--bg);color:var(--muted);}
+  .status.ok{background:var(--green-bg);color:var(--green);}
+  .status.err{background:var(--red-bg);color:var(--red);}
+  .status.run{background:var(--amber-bg);color:var(--amber);}
+  .phase-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px;}
+  .phase-card{background:var(--bg);border-radius:8px;padding:10px;border-left:3px solid var(--border);}
+  .phase-card.bad{border-left-color:var(--red);}
+  .phase-card.warn{border-left-color:var(--amber);}
+  .phase-card.good{border-left-color:var(--green);}
+  .phase-name{font-size:10px;color:var(--muted);margin-bottom:2px;}
+  .phase-score{font-size:20px;font-weight:600;}
+  .phase-note{font-size:10px;color:var(--muted);margin-top:2px;line-height:1.3;}
+  .range-track{height:5px;border-radius:3px;margin-top:6px;background:linear-gradient(to right,#dc2626 0%,#dc2626 69%,#d97706 69%,#d97706 89%,#16a34a 89%,#16a34a 100%);position:relative;}
+  .range-marker{position:absolute;top:50%;transform:translate(-50%,-50%);width:9px;height:9px;border-radius:50%;background:white;border:2px solid #374151;}
+  .range-labels{display:flex;justify-content:space-between;font-size:9px;color:var(--muted);margin-top:2px;position:relative;}
+  .pill{font-size:10px;font-weight:500;padding:2px 8px;border-radius:10px;}
+  .pill.good{background:var(--green-bg);color:var(--green);}
+  .pill.warn{background:var(--amber-bg);color:var(--amber);}
+  .pill.bad{background:var(--red-bg);color:var(--red);}
+  .angle-item{background:var(--bg);border-radius:8px;overflow:hidden;margin-bottom:6px;}
+  .angle-header{display:flex;align-items:center;justify-content:space-between;padding:9px 12px;cursor:pointer;gap:8px;user-select:none;}
+  .angle-phase{font-size:10px;padding:2px 7px;border-radius:10px;background:white;border:1px solid var(--border);color:var(--muted);white-space:nowrap;flex-shrink:0;}
+  .angle-detail{padding:10px 12px;border-top:1px solid var(--border);font-size:12px;color:var(--muted);line-height:1.6;display:none;}
+  .angle-detail.open{display:block;}
+  .show-more{text-align:center;padding:8px;font-size:12px;color:var(--accent);cursor:pointer;border-top:1px solid var(--border);}
+  .insight{background:#fffbeb;border-left:3px solid var(--amber);border-radius:8px;padding:12px 14px;font-size:13px;line-height:1.65;margin-bottom:14px;}
+  .drill-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
+  .drill-card{border:1px solid var(--border);border-radius:10px;overflow:hidden;background:white;}
+  .drill-img{width:100%;aspect-ratio:1;object-fit:cover;display:block;}
+  .drill-placeholder{width:100%;aspect-ratio:1;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--muted);font-size:11px;text-align:center;padding:12px;}
+  .drill-generating{width:100%;aspect-ratio:1;background:#1e293b;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;}
+  .spinner{width:22px;height:22px;border:2px solid rgba(255,255,255,.2);border-top:2px solid white;border-radius:50%;animation:spin .8s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .drill-body{padding:10px 12px;}
+  .drill-num{font-size:10px;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:2px;}
+  .drill-title{font-size:13px;font-weight:600;margin-bottom:4px;}
+  .drill-desc{font-size:11px;color:var(--muted);line-height:1.5;margin-bottom:7px;}
+  .chat-box{display:flex;flex-direction:column;height:calc(100vh - 80px);min-height:520px;}
+  .chat-msgs{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px;}
+  .msg{display:flex;flex-direction:column;gap:3px;}
+  .msg-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;}
+  .msg.user .msg-label{text-align:right;}
+  .bubble{padding:9px 12px;border-radius:10px;font-size:13px;line-height:1.6;}
+  .bubble.ai{background:var(--bg);border-radius:4px 10px 10px 10px;}
+  .bubble.user{background:#eff6ff;color:#1d4ed8;border-radius:10px 10px 4px 10px;margin-left:16px;}
+  .chat-input-row{padding:10px 12px;border-top:1px solid var(--border);display:flex;gap:8px;}
+  .chat-input{flex:1;resize:none;border:1px solid var(--border);border-radius:8px;padding:8px 11px;font-size:13px;font-family:inherit;outline:none;color:var(--text);}
+  .chat-input:focus{border-color:var(--accent);}
+  .dots{display:flex;gap:4px;padding:2px 0;}
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--muted);animation:bop 1.1s infinite;}
+  .dot:nth-child(2){animation-delay:.18s;}.dot:nth-child(3){animation-delay:.36s;}
+  @keyframes bop{0%,60%,100%{transform:translateY(0);}30%{transform:translateY(-5px);}}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;padding:8px 12px;border-top:1px solid var(--border);}
+  .chip{font-size:11px;padding:4px 10px;border-radius:20px;border:1px solid var(--border);background:white;cursor:pointer;color:var(--muted);transition:all .15s;}
+  .chip:hover{border-color:var(--accent);color:var(--accent);}
+  @media(max-width:768px){.main{grid-template-columns:1fr;}.phase-grid{grid-template-columns:repeat(2,1fr);}.drill-grid{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">Swing<span>IQ</span></div>
+  <div class="powered">powered by GPT-4o + DALL-E 3</div>
+  <div class="badge">AI Golf Analyzer</div>
+</header>
+
+<div class="main">
+  <div style="display:flex;flex-direction:column;gap:14px;">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Upload Foto Swing</span>
+        <button class="btn" id="resetBtn" onclick="resetAll()" style="display:none;font-size:11px;padding:4px 10px;">↩ Reset</button>
+      </div>
+      <div class="card-body">
+        <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()">
+          <div class="upload-icon">⛳</div>
+          <div class="upload-title">Upload foto swing golf kamu</div>
+          <div class="upload-sub">Klik atau drag & drop · JPG / PNG · Bisa lebih dari 1 foto</div>
+          <input type="file" id="fileInput" accept="image/*" multiple style="display:none" onchange="loadFiles(this.files)">
+        </div>
+        <div class="thumb-row" id="thumbRow"></div>
+      </div>
+    </div>
+
+    <div id="analyzeSection" style="display:none;flex-direction:column;gap:8px;">
+      <div class="status" id="statusBar">Foto siap dianalisa.</div>
+      <button class="btn primary w-full" id="analyzeBtn" onclick="analyzeSwing()">⛳ Analisa Swing dengan AI</button>
+    </div>
+
+    <div id="reportSection" style="display:none;flex-direction:column;gap:14px;">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Skor per Fase</span>
+          <div style="display:flex;align-items:baseline;gap:5px;">
+            <span id="overallNum" style="font-size:32px;font-weight:600;color:var(--amber);">–</span>
+            <span style="font-size:12px;color:var(--muted);">/ 100</span>
+          </div>
+        </div>
+        <div class="card-body">
+          <div style="display:flex;gap:12px;margin-bottom:10px;flex-wrap:wrap;">
+            <span style="display:flex;align-items:center;gap:4px;font-size:11px;color:var(--muted);"><span style="width:10px;height:10px;border-radius:2px;background:#dc2626;display:inline-block;"></span>0–69 Amatir</span>
+            <span style="display:flex;align-items:center;gap:4px;font-size:11px;color:var(--muted);"><span style="width:10px;height:10px;border-radius:2px;background:#d97706;display:inline-block;"></span>70–89 Serius</span>
+            <span style="display:flex;align-items:center;gap:4px;font-size:11px;color:var(--muted);"><span style="width:10px;height:10px;border-radius:2px;background:#16a34a;display:inline-block;"></span>90–100 Pro</span>
+          </div>
+          <div class="phase-grid" id="phaseGrid"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="card-title">Area yang Bisa Ditingkatkan</span></div>
+        <div class="card-body" style="padding-bottom:0;">
+          <div id="angleRows"></div>
+          <div class="show-more" id="showMore" onclick="toggleAngles()">+ Lihat semua</div>
+        </div>
+      </div>
+
+      <div class="insight" id="insightBox" style="display:none;"></div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Ilustrasi Drill</span>
+          <button class="btn" id="genDrillBtn" onclick="generateDrills()" style="font-size:11px;padding:5px 12px;">Generate dengan DALL-E 3</button>
+        </div>
+        <div class="card-body">
+          <div class="drill-grid" id="drillGrid"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card chat-box">
+    <div class="card-header">
+      <span class="card-title">AI Golf Coach</span>
+      <span style="font-size:11px;color:var(--muted);">GPT-4o</span>
+    </div>
+    <div class="chat-msgs" id="chatMsgs">
+      <div class="msg ai">
+        <div class="msg-label">SwingIQ Coach</div>
+        <div class="bubble ai">Halo! Upload foto swing kamu dan klik Analisa untuk mendapat feedback lengkap. 🏌️</div>
+      </div>
+    </div>
+    <div class="chips" id="chips" style="display:none;">
+      <div class="chip" onclick="askQ('Bagian mana yang paling perlu diperbaiki?')">Prioritas perbaikan?</div>
+      <div class="chip" onclick="askQ('Drill apa yang paling cocok untuk saya?')">Rekomendasi drill</div>
+      <div class="chip" onclick="askQ('Apa yang sudah bagus dari swing saya?')">Yang sudah bagus?</div>
+    </div>
+    <div class="chat-input-row">
+      <textarea class="chat-input" id="chatInput" placeholder="Tanya tentang swing kamu..." rows="1" disabled onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendChat();}"></textarea>
+      <button class="btn primary" id="sendBtn" onclick="sendChat()" disabled>↑</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const PROXY='/api/proxy';
+let frames=[],analysisData=null,chatHist=[],showingAll=false;
+const drillDefs=[
+  {num:'Prioritas 1',title:'Elbow Tuck Drill',desc:'Jepit headcover di ketiak kanan saat backswing. Siku tidak boleh keluar dari badan. 20x sebelum setiap sesi.',prompt:'Golf instruction diagram split image. LEFT side CORRECT: golfer right elbow tucked close to body during backswing green checkmark badge. RIGHT side INCORRECT: golfer flying elbow sticking out wide red X badge. Clean minimal line art black outlines white background professional sports coaching illustration.'},
+  {num:'Prioritas 2',title:'Shoulder Turn Drill',desc:'Silangkan tangan di dada, putar hingga punggung menghadap target (90°). 30x per hari.',prompt:'Golf instruction diagram split image. LEFT side CORRECT: golfer full 90-degree shoulder rotation back fully facing target green checkmark. RIGHT side INCORRECT: golfer incomplete 70-degree shoulder turn red X. Clean minimal line art black outlines white background professional golf coaching illustration.'},
+  {num:'Prioritas 3',title:'Hip Bump Drill',desc:'Geser pinggul kiri ke target sebelum tangan turun di awal downswing.',prompt:'Golf instruction diagram split image. LEFT side CORRECT: golfer hip lateral shift toward target initiating downswing arrow showing movement green checkmark. RIGHT side INCORRECT: over-the-top hands leading before hips red X. Clean minimal line art black outlines white background professional coaching illustration.'},
+];
+
+function setStatus(msg,type=''){const el=document.getElementById('statusBar');if(!el)return;el.textContent=msg;el.className='status'+(type?' '+type:'');}
+function addMsg(role,html){const cm=document.getElementById('chatMsgs');const d=document.createElement('div');d.className=`msg ${role}`;d.innerHTML=`<div class="msg-label">${role==='user'?'Kamu':'SwingIQ Coach'}</div><div class="bubble ${role}">${html}</div>`;cm.appendChild(d);cm.scrollTop=cm.scrollHeight;return d;}
+function addTyping(){const d=addMsg('ai','<div class="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>');d.id='ty'+Date.now();return d.id;}
+function removeTyping(id){const el=document.getElementById(id);if(el)el.remove();}
+
+async function loadFiles(fileList){
+  const toLoad=Array.from(fileList).slice(0,9-frames.length);
+  for(const file of toLoad){
+    const result=await new Promise(res=>{
+      const reader=new FileReader();
+      reader.onload=e=>{
+        const img=new Image();
+        img.onload=()=>{
+          const max=1024;let w=img.width,h=img.height;
+          if(w>max){h=Math.round(h*max/w);w=max;}if(h>max){w=Math.round(w*max/h);h=max;}
+          const c=document.createElement('canvas');c.width=w;c.height=h;
+          c.getContext('2d').drawImage(img,0,0,w,h);
+          const dataUrl=c.toDataURL('image/jpeg',0.85);
+          res({dataUrl,base64:dataUrl.split(',')[1]});
+        };img.src=e.target.result;
+      };reader.readAsDataURL(file);
+    });
+    const phases=['Address','Takeaway','Backswing','Top of Swing','Downswing','Impact','Follow Through','Finish','Bonus'];
+    frames.push({...result,phase:phases[frames.length]||('Frame '+(frames.length+1))});
+  }
+  renderThumbs();
+  document.getElementById('analyzeSection').style.display='flex';
+  document.getElementById('resetBtn').style.display='block';
+  document.getElementById('chatInput').disabled=false;
+  document.getElementById('sendBtn').disabled=false;
+  setStatus(`${frames.length} foto siap. Klik Analisa.`);
+}
+
+function renderThumbs(){
+  const row=document.getElementById('thumbRow');row.innerHTML='';
+  frames.forEach((f,i)=>{
+    const d=document.createElement('div');d.className='thumb-item';
+    d.innerHTML=`<img src="${f.dataUrl}" alt="${f.phase}"><div class="thumb-label">${f.phase}</div><button class="thumb-del" onclick="event.stopPropagation();frames.splice(${i},1);renderThumbs();">✕</button>`;
+    row.appendChild(d);
+  });
+}
+
+async function analyzeSwing(){
+  if(!frames.length)return;
+  document.getElementById('analyzeBtn').disabled=true;
+  addMsg('user',`Analisa ${frames.length} foto swing saya.`);
+  setStatus('GPT-4o sedang menganalisa swing...','run');
+  const tid=addTyping();
+  const imageContent=frames.map(f=>({type:'image_url',image_url:{url:`data:image/jpeg;base64,${f.base64}`,detail:'high'}}));
+  const sys=`You are SwingIQ, expert AI golf coach. Analyze golf swing images. Respond ONLY with raw JSON no markdown no backticks: {"overall_score":<0-100>,"summary":"<2 sentences Bahasa Indonesia>","phases":[{"name":"<phase>","score":<0-100>,"note":"<short constructive Bahasa Indonesia>"}],"angles":[{"phase":"<phase>","area":"<Bahasa Indonesia>","actual":"<value>","ideal":"<range>","status":"good|warn|bad","label":"Sudah baik|Bisa dioptimalkan|Perlu perhatian","impact":"<1 sentence Bahasa Indonesia>"}],"insight":"<2-3 sentences constructive Bahasa Indonesia>"} Provide 6-8 angles ordered by most impactful. Be specific and encouraging.`;
+  try{
+    const res=await fetch(PROXY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({service:'chat',payload:{model:'gpt-4o',max_tokens:1500,messages:[{role:'system',content:sys},{role:'user',content:[...imageContent,{type:'text',text:'Analyze these golf swing frames. Return JSON only.'}]}]}})});
+    const data=await res.json();
+    if(data.error)throw new Error(data.error.message);
+    const raw=data.choices[0].message.content.replace(/```json|```/g,'').trim();
+    analysisData=JSON.parse(raw);
+    removeTyping(tid);
+    renderReport(analysisData);
+    chatHist=[{role:'user',content:'Analisa swing saya.'},{role:'assistant',content:JSON.stringify(analysisData)}];
+    document.getElementById('chips').style.display='flex';
+    setStatus('Analisa selesai!','ok');
+  }catch(e){removeTyping(tid);addMsg('ai','Error: '+e.message);setStatus('Error: '+e.message,'err');}
+  document.getElementById('analyzeBtn').disabled=false;
+}
+
+function renderReport(d){
+  document.getElementById('reportSection').style.display='flex';
+  const oNum=document.getElementById('overallNum');
+  oNum.textContent=d.overall_score;
+  oNum.style.color=d.overall_score>=90?'#16a34a':d.overall_score>=70?'#d97706':'#dc2626';
+  const pg=document.getElementById('phaseGrid');pg.innerHTML='';
+  (d.phases||[]).forEach(p=>{
+    const cls=p.score>=90?'good':p.score>=70?'warn':'bad';
+    const col=p.score>=90?'#16a34a':p.score>=70?'#d97706':'#dc2626';
+    pg.innerHTML+=`<div class="phase-card ${cls}"><div class="phase-name">${p.name}</div><div class="phase-score" style="color:${col};">${p.score}</div><div class="phase-note">${p.note}</div><div class="range-track"><div class="range-marker" style="left:${p.score}%;"></div></div><div class="range-labels" style="position:relative;"><span>0</span><span style="position:absolute;left:69%;transform:translateX(-50%);">70</span><span style="position:absolute;left:89%;transform:translateX(-50%);">90</span><span>100</span></div></div>`;
+  });
+  renderAngles(d.angles||[]);
+  const ins=document.getElementById('insightBox');
+  ins.innerHTML=`<strong>Coach insight:</strong> ${d.insight||d.summary}`;ins.style.display='block';
+  renderDrillCards();
+  addMsg('ai',`<strong>Analisa selesai!</strong> Skor overall: <strong>${d.overall_score}/100</strong><br><br>${d.summary}`);
+}
+
+function renderAngles(angles){
+  const ar=document.getElementById('angleRows');ar.innerHTML='';
+  const toShow=showingAll?angles:angles.slice(0,3);
+  toShow.forEach(a=>{
+    const col=a.status==='good'?'#16a34a':a.status==='bad'?'#dc2626':'#d97706';
+    const item=document.createElement('div');item.className='angle-item';
+    item.innerHTML=`<div class="angle-header" onclick="const det=this.nextElementSibling;det.classList.toggle('open');this.querySelector('.chv').style.transform=det.classList.contains('open')?'rotate(180deg)':'';">
+      <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:0;"><span class="angle-phase">${a.phase}</span><span style="font-size:12px;font-weight:500;">${a.area}</span></div>
+      <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;"><div style="text-align:right;"><div style="font-size:12px;font-weight:500;color:${col};">${a.actual}</div><div style="font-size:10px;color:var(--muted);">ideal ${a.ideal}</div></div><span class="pill ${a.status}">${a.label}</span><span class="chv" style="font-size:10px;color:var(--muted);transition:transform .2s;">▼</span></div>
+    </div><div class="angle-detail">${a.impact}</div>`;
+    ar.appendChild(item);
+  });
+  const sm=document.getElementById('showMore');sm._angles=angles;
+  sm.textContent=showingAll?'− Sembunyikan':`+ Lihat ${Math.max(0,angles.length-3)} lainnya`;
+}
+
+function toggleAngles(){showingAll=!showingAll;renderAngles(document.getElementById('showMore')._angles);}
+
+function renderDrillCards(){
+  const dg=document.getElementById('drillGrid');dg.innerHTML='';
+  drillDefs.forEach((d,i)=>{
+    const card=document.createElement('div');card.className='drill-card';card.id=`drill-${i}`;
+    card.innerHTML=`<div class="drill-placeholder" id="dimg-${i}"><span style="font-size:22px;opacity:.3;">🏌️</span><span>Klik Generate untuk ilustrasi AI</span></div>
+      <div class="drill-body"><div class="drill-num">${d.num}</div><div class="drill-title">${d.title}</div><div class="drill-desc">${d.desc}</div>
+      <button class="btn w-full" style="font-size:11px;padding:5px;" id="dregen-${i}" onclick="generateOneDrill(${i})">↺ Generate ilustrasi</button></div>`;
+    dg.appendChild(card);
+  });
+}
+
+async function generateDrills(){
+  document.getElementById('genDrillBtn').disabled=true;
+  for(let i=0;i<drillDefs.length;i++){await generateOneDrill(i);await new Promise(ok=>setTimeout(ok,500));}
+  document.getElementById('genDrillBtn').disabled=false;
+}
+
+async function generateOneDrill(idx){
+  const wrap=document.getElementById(`dimg-${idx}`);
+  const btn=document.getElementById(`dregen-${idx}`);
+  if(btn)btn.disabled=true;
+  wrap.className='drill-generating';
+  wrap.innerHTML=`<div class="spinner"></div><div style="color:white;font-size:11px;text-align:center;padding:0 12px;">DALL-E 3 generating...<br>~20 detik</div>`;
+  setStatus(`Generating "${drillDefs[idx].title}"...`,'run');
+  try{
+    const res=await fetch(PROXY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({service:'dalle',payload:{model:'dall-e-3',prompt:drillDefs[idx].prompt,n:1,size:'1024x1024',quality:'standard',style:'natural'}})});
+    const data=await res.json();
+    if(data.error)throw new Error(data.error.message);
+    const img=document.createElement('img');img.src=data.data[0].url;img.className='drill-img';img.alt=drillDefs[idx].title;
+    wrap.replaceWith(img);
+    setStatus(`"${drillDefs[idx].title}" berhasil!`,'ok');
+  }catch(e){
+    wrap.className='drill-placeholder';
+    wrap.innerHTML=`<span style="font-size:18px;">⚠️</span><span style="font-size:11px;color:#dc2626;text-align:center;padding:0 8px;">${e.message}</span>`;
+    setStatus('Error: '+e.message,'err');
+  }
+  if(btn)btn.disabled=false;
+}
+
+async function sendChat(){
+  const txt=document.getElementById('chatInput').value.trim();if(!txt)return;
+  document.getElementById('chatInput').value='';
+  addMsg('user',txt);
+  const newHist=[...chatHist,{role:'user',content:txt}];
+  const tid=addTyping();document.getElementById('sendBtn').disabled=true;
+  try{
+    const sysMsg=`You are SwingIQ, expert AI golf coach. Respond in Bahasa Indonesia, warm and specific, max 150 words. ${analysisData?'Swing data: '+JSON.stringify(analysisData):''}`;
+    const res=await fetch(PROXY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({service:'chat',payload:{model:'gpt-4o',max_tokens:400,messages:[{role:'system',content:sysMsg},...newHist.slice(-8)]}})});
+    const data=await res.json();
+    if(data.error)throw new Error(data.error.message);
+    const reply=data.choices[0].message.content;
+    removeTyping(tid);addMsg('ai',reply);
+    chatHist=[...newHist,{role:'assistant',content:reply}];
+  }catch(e){removeTyping(tid);addMsg('ai','Maaf ada gangguan: '+e.message);}
+  document.getElementById('sendBtn').disabled=false;
+}
+
+function askQ(q){document.getElementById('chatInput').value=q;sendChat();}
+
+function resetAll(){
+  frames=[];analysisData=null;chatHist=[];showingAll=false;
+  document.getElementById('thumbRow').innerHTML='';
+  document.getElementById('analyzeSection').style.display='none';
+  document.getElementById('reportSection').style.display='none';
+  document.getElementById('resetBtn').style.display='none';
+  document.getElementById('analyzeBtn').disabled=false;
+  document.getElementById('chatInput').disabled=true;
+  document.getElementById('sendBtn').disabled=true;
+  document.getElementById('chips').style.display='none';
+  document.getElementById('chatMsgs').innerHTML=`<div class="msg ai"><div class="msg-label">SwingIQ Coach</div><div class="bubble ai">Halo! Upload foto swing kamu dan klik Analisa. 🏌️</div></div>`;
+  document.getElementById('fileInput').value='';
+}
+
+document.getElementById('uploadZone').addEventListener('dragover',e=>e.preventDefault());
+document.getElementById('uploadZone').addEventListener('drop',e=>{e.preventDefault();loadFiles(e.dataTransfer.files);});
+</script>
+</body>
+</html>
