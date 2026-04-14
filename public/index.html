@@ -151,6 +151,19 @@
 
       <div class="insight" id="insightBox" style="display:none;"></div>
 
+      <div class="card" id="radarCard" style="display:none;">
+        <div class="card-header"><span class="card-title">Profil Swing</span></div>
+        <div class="card-body">
+          <div style="position:relative;width:100%;height:240px;">
+            <canvas id="radarChart" role="img" aria-label="Radar chart profil swing"></canvas>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:6px;justify-content:center;">
+            <span style="display:flex;align-items:center;gap:4px;font-size:11px;color:var(--muted);"><span style="width:10px;height:3px;background:#d97706;border-radius:2px;display:inline-block;"></span>Swing kamu</span>
+            <span style="display:flex;align-items:center;gap:4px;font-size:11px;color:var(--muted);"><span style="width:10px;height:3px;background:rgba(22,163,74,0.5);border-radius:2px;display:inline-block;"></span>Target (70)</span>
+          </div>
+        </div>
+      </div>
+
       <div class="card">
         <div class="card-header">
           <span class="card-title">Ilustrasi Drill</span>
@@ -190,9 +203,9 @@
 const PROXY='/api/proxy';
 let frames=[],analysisData=null,chatHist=[],showingAll=false;
 const drillDefs=[
-  {num:'Prioritas 1',title:'Elbow Tuck Drill',desc:'Jepit headcover di ketiak kanan saat backswing. Siku tidak boleh keluar dari badan. 20x sebelum setiap sesi.',prompt:'Golf instruction diagram split image. LEFT side CORRECT: golfer right elbow tucked close to body during backswing green checkmark badge. RIGHT side INCORRECT: golfer flying elbow sticking out wide red X badge. Clean minimal line art black outlines white background professional sports coaching illustration.'},
-  {num:'Prioritas 2',title:'Shoulder Turn Drill',desc:'Silangkan tangan di dada, putar hingga punggung menghadap target (90°). 30x per hari.',prompt:'Golf instruction diagram split image. LEFT side CORRECT: golfer full 90-degree shoulder rotation back fully facing target green checkmark. RIGHT side INCORRECT: golfer incomplete 70-degree shoulder turn red X. Clean minimal line art black outlines white background professional golf coaching illustration.'},
-  {num:'Prioritas 3',title:'Hip Bump Drill',desc:'Geser pinggul kiri ke target sebelum tangan turun di awal downswing.',prompt:'Golf instruction diagram split image. LEFT side CORRECT: golfer hip lateral shift toward target initiating downswing arrow showing movement green checkmark. RIGHT side INCORRECT: over-the-top hands leading before hips red X. Clean minimal line art black outlines white background professional coaching illustration.'},
+  {num:'Prioritas 1',title:'Elbow Tuck Drill',desc:'Jepit headcover di ketiak kanan saat backswing. Siku tidak boleh keluar dari badan. 20x sebelum setiap sesi.',prompt:'Minimalist golf instruction manual illustration, pure white background, two side-by-side panels. Male golfer drawn with very thin soft gray outlines only, no black fill, no heavy shading, light and clean like a premium sports anatomy book. LEFT panel: green checkmark top corner, correct elbow tucked close to torso during backswing. RIGHT panel: red X top corner, incorrect flying elbow away from body. Simple airy line drawing style, plenty of white space.'},
+  {num:'Prioritas 2',title:'Shoulder Turn Drill',desc:'Silangkan tangan di dada, putar hingga punggung menghadap target (90°). 30x per hari.',prompt:'Minimalist golf instruction manual illustration, pure white background, two side-by-side panels. Male golfer drawn with very thin soft gray outlines only, no black fill, no heavy shading, light and clean like a premium sports anatomy book. LEFT panel: green checkmark top corner, correct full 90-degree shoulder turn with dotted arc showing rotation, back facing target direction. RIGHT panel: red X top corner, incorrect partial shoulder turn at 70 degrees. Simple airy line drawing, plenty of white space.'},
+  {num:'Prioritas 3',title:'Hip Bump Drill',desc:'Geser pinggul kiri ke target sebelum tangan turun di awal downswing.',prompt:'Minimalist golf instruction manual illustration, pure white background, two side-by-side panels. Male golfer drawn with very thin soft gray outlines only, no black fill, no heavy shading, light and clean like a premium sports anatomy book. LEFT panel: green checkmark top corner, correct hip lateral shift toward target with soft directional arrow, hips leading the downswing. RIGHT panel: red X top corner, incorrect arms-first over-the-top downswing. Simple airy line drawing, plenty of white space.'},
 ];
 
 function setStatus(msg,type=''){const el=document.getElementById('statusBar');if(!el)return;el.textContent=msg;el.className='status'+(type?' '+type:'');}
@@ -244,7 +257,7 @@ async function analyzeSwing(){
   setStatus('GPT-4o sedang menganalisa swing...','run');
   const tid=addTyping();
   const imageContent=frames.map(f=>({type:'image_url',image_url:{url:`data:image/jpeg;base64,${f.base64}`,detail:'high'}}));
-  const sys=`You are SwingIQ, expert AI golf coach. Analyze golf swing images. Respond ONLY with raw JSON no markdown no backticks: {"overall_score":<0-100>,"summary":"<2 sentences Bahasa Indonesia>","phases":[{"name":"<phase>","score":<0-100>,"note":"<short constructive Bahasa Indonesia>"}],"angles":[{"phase":"<phase>","area":"<Bahasa Indonesia>","actual":"<value>","ideal":"<range>","status":"good|warn|bad","label":"Sudah baik|Bisa dioptimalkan|Perlu perhatian","impact":"<1 sentence Bahasa Indonesia>"}],"insight":"<2-3 sentences constructive Bahasa Indonesia>"} Provide 6-8 angles ordered by most impactful. Be specific and encouraging.`;
+  const sys=`You are SwingIQ, expert AI golf coach. Analyze golf swing images carefully. For each image detect the actual swing phase from body position: Address (standing, club near ball), Takeaway (club moving back low), Backswing (club going up), Top of Swing (club highest point), Downswing (club coming down), Impact (club at ball), Follow Through (club past ball), Finish (full rotation). Respond ONLY with raw JSON no markdown no backticks: {"overall_score":<0-100>,"summary":"<2 sentences Bahasa Indonesia>","phases":[{"name":"<detected phase from actual image>","score":<0-100>,"note":"<short constructive Bahasa Indonesia>"}],"radar":{"setup":<0-100>,"backswing":<0-100>,"power":<0-100>,"impact":<0-100>,"follow_through":<0-100>,"balance":<0-100>},"angles":[{"phase":"<phase>","area":"<Bahasa Indonesia>","actual":"<value>","ideal":"<range>","status":"good|warn|bad","label":"Sudah baik|Bisa dioptimalkan|Perlu perhatian","impact":"<1 sentence Bahasa Indonesia>"}],"insight":"<2-3 sentences constructive Bahasa Indonesia>"} Provide 6-8 angles ordered by most impactful. Be specific and encouraging.`;
   try{
     const res=await fetch(PROXY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({service:'chat',payload:{model:'gpt-4o',max_tokens:1500,messages:[{role:'system',content:sys},{role:'user',content:[...imageContent,{type:'text',text:'Analyze these golf swing frames. Return JSON only.'}]}]}})});
     const data=await res.json();
@@ -275,7 +288,26 @@ function renderReport(d){
   const ins=document.getElementById('insightBox');
   ins.innerHTML=`<strong>Coach insight:</strong> ${d.insight||d.summary}`;ins.style.display='block';
   renderDrillCards();
+  if(d.radar) renderRadar(d.radar);
   addMsg('ai',`<strong>Analisa selesai!</strong> Skor overall: <strong>${d.overall_score}/100</strong><br><br>${d.summary}`);
+}
+
+let radarChartInstance = null;
+function renderRadar(r){
+  document.getElementById('radarCard').style.display='block';
+  const ctx = document.getElementById('radarChart').getContext('2d');
+  if(radarChartInstance) radarChartInstance.destroy();
+  radarChartInstance = new Chart(ctx,{
+    type:'radar',
+    data:{
+      labels:['Setup','Backswing','Power','Impact','Follow Through','Keseimbangan'],
+      datasets:[
+        {label:'Swing kamu',data:[r.setup,r.backswing,r.power,r.impact,r.follow_through,r.balance],borderColor:'#d97706',backgroundColor:'rgba(217,119,6,0.12)',borderWidth:2,pointBackgroundColor:'#d97706',pointRadius:4},
+        {label:'Target',data:[70,70,70,70,70,70],borderColor:'rgba(22,163,74,0.45)',backgroundColor:'rgba(22,163,74,0.05)',borderWidth:1.5,pointBackgroundColor:'rgba(22,163,74,0.5)',pointRadius:3,borderDash:[4,3]}
+      ]
+    },
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{r:{min:0,max:100,ticks:{stepSize:25,font:{size:10},color:'#9ca3af',backdropColor:'transparent'},grid:{color:'rgba(156,163,175,0.15)'},angleLines:{color:'rgba(156,163,175,0.15)'},pointLabels:{font:{size:11},color:'#6b7280'}}}}
+  });
 }
 
 function renderAngles(angles){
@@ -372,5 +404,6 @@ function resetAll(){
 document.getElementById('uploadZone').addEventListener('dragover',e=>e.preventDefault());
 document.getElementById('uploadZone').addEventListener('drop',e=>{e.preventDefault();loadFiles(e.dataTransfer.files);});
 </script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
 </body>
 </html>
