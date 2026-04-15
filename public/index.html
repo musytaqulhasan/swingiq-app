@@ -6,7 +6,7 @@
 <title>SwingIQ — AI Golf Analyzer</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
-  :root{--bg:#f9fafb;--card:#ffffff;--border:#e5e7eb;--text:#111827;--muted:#6b7280;--accent:#2563eb;--green:#16a34a;--red:#dc2626;--amber:#d97706;--green-bg:#dcfce7;--red-bg:#fee2e2;--amber-bg:#fef3c7;}
+  :root{--bg:#f9fafb;--card:#ffffff;--border:#e5e7eb;--text:#111827;--muted:#6b7280;--accent:#2563eb;--green:#16a34a;--red:#dc2626;--blue:#2563eb;--green-bg:#dcfce7;--red-bg:#fee2e2;--blue-bg:#eff6ff;}
   *{box-sizing:border-box;margin:0;padding:0;}
   body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;min-height:100vh;}
   header{background:white;border-bottom:1px solid var(--border);padding:14px 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;}
@@ -23,10 +23,10 @@
   .upload-icon{font-size:28px;margin-bottom:8px;}
   .upload-title{font-size:14px;font-weight:500;margin-bottom:3px;}
   .upload-sub{font-size:12px;color:var(--muted);}
-  .thumb-row{display:flex;flex-direction:row;flex-wrap:wrap;gap:8px;margin-top:12px;direction:ltr;}
-  .thumb-item{position:relative;width:64px;border-radius:6px;overflow:hidden;border:1.5px solid var(--border);}
+  .thumb-row{display:flex;flex-direction:row;flex-wrap:wrap;gap:8px;margin-top:12px;}
+  .thumb-item{position:relative;width:64px;border-radius:6px;overflow:hidden;border:1.5px solid var(--border);flex-shrink:0;}
   .thumb-item img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;}
-  .thumb-label{font-size:9px;text-align:center;padding:2px;background:white;color:var(--muted);}
+  .thumb-label{font-size:9px;text-align:center;padding:2px 1px;background:white;color:var(--muted);line-height:1.2;}
   .thumb-del{position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:rgba(0,0,0,0.6);border:none;cursor:pointer;color:white;font-size:9px;display:flex;align-items:center;justify-content:center;}
   .btn{padding:9px 16px;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;border:1px solid var(--border);background:white;color:var(--text);transition:all .15s;font-family:inherit;}
   .btn:hover:not(:disabled){background:var(--bg);}
@@ -37,29 +37,50 @@
   .status{padding:8px 12px;border-radius:8px;font-size:12px;background:var(--bg);color:var(--muted);}
   .status.ok{background:var(--green-bg);color:var(--green);}
   .status.err{background:var(--red-bg);color:var(--red);}
-  .status.run{background:var(--amber-bg);color:var(--amber);}
+  .status.run{background:#fef3c7;color:#d97706;}
+
+  /* Phase dashboard (image 2 style) */
+  .phase-dash{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:14px;}
+  .phase-dash::-webkit-scrollbar{height:3px;}
+  .phase-dash::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+  .pd-item{display:flex;flex-direction:column;align-items:center;gap:4px;flex-shrink:0;min-width:72px;}
+  .pd-icon{width:60px;height:72px;border-radius:8px;border:2px solid transparent;display:flex;align-items:center;justify-content:center;position:relative;}
+  .pd-icon.red{background:#fee2e2;border-color:#dc2626;}
+  .pd-icon.blue{background:#eff6ff;border-color:#2563eb;}
+  .pd-icon.green{background:#dcfce7;border-color:#16a34a;}
+  .pd-svg{width:36px;height:48px;}
+  .pd-label{font-size:9px;font-weight:600;padding:2px 8px;border-radius:10px;text-align:center;line-height:1.2;}
+  .pd-label.red{background:#dc2626;color:white;}
+  .pd-label.blue{background:#2563eb;color:white;}
+  .pd-label.green{background:#16a34a;color:white;}
+  .pd-name{font-size:9px;color:var(--muted);text-align:center;max-width:72px;line-height:1.2;}
+
+  /* Phase score cards */
   .phase-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px;}
   .phase-card{background:var(--bg);border-radius:8px;padding:10px;border-left:3px solid var(--border);}
-  .phase-card.bad{border-left-color:var(--red);}
-  .phase-card.warn{border-left-color:var(--amber);}
-  .phase-card.good{border-left-color:var(--green);}
+  .phase-card.red{border-left-color:#dc2626;}
+  .phase-card.blue{border-left-color:#2563eb;}
+  .phase-card.green{border-left-color:#16a34a;}
   .phase-name{font-size:10px;color:var(--muted);margin-bottom:2px;}
   .phase-score{font-size:20px;font-weight:600;}
   .phase-note{font-size:10px;color:var(--muted);margin-top:2px;line-height:1.3;}
-  .range-track{height:5px;border-radius:3px;margin-top:6px;background:linear-gradient(to right,#dc2626 0%,#dc2626 69%,#d97706 69%,#d97706 89%,#16a34a 89%,#16a34a 100%);position:relative;}
+  .range-track{height:5px;border-radius:3px;margin-top:6px;background:linear-gradient(to right,#dc2626 0%,#dc2626 69%,#2563eb 69%,#2563eb 89%,#16a34a 89%,#16a34a 100%);position:relative;}
   .range-marker{position:absolute;top:50%;transform:translate(-50%,-50%);width:9px;height:9px;border-radius:50%;background:white;border:2px solid #374151;}
   .range-labels{display:flex;justify-content:space-between;font-size:9px;color:var(--muted);margin-top:2px;position:relative;}
+
   .pill{font-size:10px;font-weight:500;padding:2px 8px;border-radius:10px;}
   .pill.good{background:var(--green-bg);color:var(--green);}
-  .pill.warn{background:var(--amber-bg);color:var(--amber);}
+  .pill.warn{background:#eff6ff;color:#1d4ed8;}
   .pill.bad{background:var(--red-bg);color:var(--red);}
+
   .angle-item{background:var(--bg);border-radius:8px;overflow:hidden;margin-bottom:6px;}
   .angle-header{display:flex;align-items:center;justify-content:space-between;padding:9px 12px;cursor:pointer;gap:8px;user-select:none;}
   .angle-phase{font-size:10px;padding:2px 7px;border-radius:10px;background:white;border:1px solid var(--border);color:var(--muted);white-space:nowrap;flex-shrink:0;}
   .angle-detail{padding:10px 12px;border-top:1px solid var(--border);font-size:12px;color:var(--muted);line-height:1.6;display:none;}
   .angle-detail.open{display:block;}
   .show-more{text-align:center;padding:8px;font-size:12px;color:var(--accent);cursor:pointer;border-top:1px solid var(--border);}
-  .insight{background:#fffbeb;border-left:3px solid var(--amber);border-radius:8px;padding:12px 14px;font-size:13px;line-height:1.65;margin-bottom:14px;}
+  .insight{background:#fffbeb;border-left:3px solid #d97706;border-radius:8px;padding:12px 14px;font-size:13px;line-height:1.65;margin-bottom:14px;}
+
   .drill-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
   .drill-card{border:1px solid var(--border);border-radius:10px;overflow:hidden;background:white;display:flex;flex-direction:column;}
   .drill-img{width:100%;aspect-ratio:1;object-fit:cover;display:block;}
@@ -71,6 +92,7 @@
   .drill-num{font-size:10px;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:2px;}
   .drill-title{font-size:13px;font-weight:600;margin-bottom:4px;}
   .drill-desc{font-size:11px;color:var(--muted);line-height:1.5;margin-bottom:7px;flex:1;}
+
   .chat-box{display:flex;flex-direction:column;height:calc(100vh - 80px);min-height:520px;}
   .chat-msgs{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px;}
   .msg{display:flex;flex-direction:column;gap:3px;}
@@ -123,20 +145,30 @@
     </div>
 
     <div id="reportSection" style="display:none;flex-direction:column;gap:14px;">
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Ringkasan Fase</span>
+        </div>
+        <div class="card-body" style="padding-bottom:10px;">
+          <div class="phase-dash" id="phaseDash"></div>
+          <div style="display:flex;gap:14px;flex-wrap:wrap;">
+            <span style="display:flex;align-items:center;gap:4px;font-size:11px;color:var(--muted);"><span style="width:10px;height:10px;border-radius:2px;background:#dc2626;display:inline-block;"></span>0–69 Amatir</span>
+            <span style="display:flex;align-items:center;gap:4px;font-size:11px;color:var(--muted);"><span style="width:10px;height:10px;border-radius:2px;background:#2563eb;display:inline-block;"></span>70–89 Advance</span>
+            <span style="display:flex;align-items:center;gap:4px;font-size:11px;color:var(--muted);"><span style="width:10px;height:10px;border-radius:2px;background:#16a34a;display:inline-block;"></span>90–100 Pro</span>
+          </div>
+        </div>
+      </div>
+
       <div class="card">
         <div class="card-header">
           <span class="card-title">Skor per Fase</span>
           <div style="display:flex;align-items:baseline;gap:5px;">
-            <span id="overallNum" style="font-size:32px;font-weight:600;color:var(--amber);">–</span>
+            <span id="overallNum" style="font-size:32px;font-weight:600;color:#dc2626;">–</span>
             <span style="font-size:12px;color:var(--muted);">/ 100</span>
           </div>
         </div>
         <div class="card-body">
-          <div style="display:flex;gap:12px;margin-bottom:10px;flex-wrap:wrap;">
-            <span style="display:flex;align-items:center;gap:4px;font-size:11px;color:var(--muted);"><span style="width:10px;height:10px;border-radius:2px;background:#dc2626;display:inline-block;"></span>0–69 Amatir</span>
-            <span style="display:flex;align-items:center;gap:4px;font-size:11px;color:var(--muted);"><span style="width:10px;height:10px;border-radius:2px;background:#d97706;display:inline-block;"></span>70–89 Serius</span>
-            <span style="display:flex;align-items:center;gap:4px;font-size:11px;color:var(--muted);"><span style="width:10px;height:10px;border-radius:2px;background:#16a34a;display:inline-block;"></span>90–100 Pro</span>
-          </div>
           <div class="phase-grid" id="phaseGrid"></div>
         </div>
       </div>
@@ -157,17 +189,14 @@
           <div style="position:relative;width:100%;height:240px;">
             <canvas id="radarChart" role="img" aria-label="Radar chart profil swing"></canvas>
           </div>
-          <div id="radarLegend" style="display:flex;flex-wrap:wrap;gap:12px;margin-top:6px;justify-content:center;">
-            <span style="display:flex;align-items:center;gap:4px;font-size:11px;color:var(--muted);"><span style="width:10px;height:3px;background:#d97706;border-radius:2px;display:inline-block;"></span>Swing kamu</span>
-            <span style="display:flex;align-items:center;gap:4px;font-size:11px;color:var(--muted);"><span style="width:10px;height:3px;background:rgba(22,163,74,0.5);border-radius:2px;display:inline-block;"></span>Target (70)</span>
-          </div>
+          <div id="radarLegend" style="display:flex;flex-wrap:wrap;gap:12px;margin-top:6px;justify-content:center;"></div>
         </div>
       </div>
 
       <div class="card">
         <div class="card-header">
           <span class="card-title">Ilustrasi Drill</span>
-          <button class="btn" id="genDrillBtn" onclick="generateDrills()" style="font-size:11px;padding:5px 12px;">Generate dengan DALL-E 3</button>
+          <span id="drillStatus" style="font-size:11px;color:var(--muted);"></span>
         </div>
         <div class="card-body">
           <div class="drill-grid" id="drillGrid"></div>
@@ -202,11 +231,19 @@
 <script>
 const PROXY='/api/proxy';
 let frames=[],analysisData=null,chatHist=[],showingAll=false;
+
 const drillDefs=[
-  {num:'Prioritas 1',title:'Elbow Tuck Drill',desc:'Jepit headcover di ketiak kanan saat backswing. Siku tidak boleh keluar dari badan. 20x sebelum setiap sesi.',prompt:'Minimalist golf swing instruction, white background, two clearly labeled panels side by side. Male golfer in soft thin gray line art style, no heavy fill. LEFT panel has large GREEN CHECKMARK: right elbow pressed tightly against the ribcage, arm hugging the body closely during backswing, club on plane. RIGHT panel has large RED X: right elbow flying dramatically outward and upward, far from the body, elbow pointing at the sky — greatly exaggerated wrong position to make the contrast obvious. Clean minimal line art, soft gray lines, airy and light.'},
-  {num:'Prioritas 2',title:'Shoulder Turn Drill',desc:'Silangkan tangan di dada, putar hingga punggung menghadap target (90°). 30x per hari.',prompt:'Minimalist golf swing instruction, white background, two clearly labeled panels side by side. Male golfer in soft thin gray line art style, no heavy fill. LEFT panel has large GREEN CHECKMARK: full 90-degree shoulder rotation, back completely facing the target, shoulders fully wound, dotted arc showing 90deg. RIGHT panel has large RED X: barely any shoulder turn, golfer still facing mostly forward, shoulders only rotated about 30 degrees — greatly exaggerated wrong position. Include degree labels (90° vs 30°) to make contrast obvious. Clean minimal line art, airy and light.'},
-  {num:'Prioritas 3',title:'Hip Bump Drill',desc:'Geser pinggul kiri ke target sebelum tangan turun di awal downswing.',prompt:'Minimalist golf swing instruction, white background, two clearly labeled panels side by side. Male golfer in soft thin gray line art style, no heavy fill. LEFT panel has large GREEN CHECKMARK: hips shifted and rotated toward target first, lower body leading, arrow showing hip lateral movement, hands still back. RIGHT panel has large RED X: arms and club thrown dramatically over the top and outside, steep downswing path, hips still square — greatly exaggerated wrong movement with steep outside-in arrow. Clean minimal line art, airy and light, obvious contrast between panels.'},
+  {num:'Prioritas 1',title:'Elbow Tuck Drill',desc:'Jepit headcover di ketiak kanan saat backswing. Siku tidak boleh keluar dari badan. 20x sebelum setiap sesi.',
+   prompt:'Minimalist golf swing instruction diagram, pure white background, two clearly separated panels. Male golfer drawn with thin soft gray outlines only, NO black fill, NO heavy shading, clean anatomy book style. LEFT panel with large bold GREEN CHECKMARK top-right: right elbow pressed firmly against ribcage, arm hugging torso tightly during backswing, club pointing up and on-plane. RIGHT panel with large bold RED X top-right: right elbow flying dramatically outward at 90 degrees away from body, pointing horizontally outward — extremely exaggerated flying elbow, arm almost parallel to ground, very obviously wrong. Make the difference between panels unmistakably clear. Soft gray minimal lines, white background, airy.'},
+  {num:'Prioritas 2',title:'Shoulder Turn Drill',desc:'Silangkan tangan di dada, putar hingga punggung menghadap target (90°). 30x per hari.',
+   prompt:'Minimalist golf swing instruction diagram, pure white background, two clearly separated panels. Male golfer drawn with thin soft gray outlines only, NO black fill, NO heavy shading. LEFT panel with large bold GREEN CHECKMARK top-right: full 90-degree shoulder rotation, back completely and fully facing the viewer (target direction), large dotted arc labeled "90°" showing complete rotation. RIGHT panel with large bold RED X top-right: barely any shoulder turn at all, golfer body still almost completely facing forward, shoulders only 20-25 degrees rotated — extremely exaggerated minimal rotation, almost no turn. Label both panels with degree numbers (90° vs 25°) to make contrast crystal clear. Soft gray minimal lines.'},
+  {num:'Prioritas 3',title:'Hip Bump Drill',desc:'Geser pinggul kiri ke target sebelum tangan turun di awal downswing.',
+   prompt:'Minimalist golf swing instruction diagram, pure white background, two clearly separated panels. Male golfer drawn with thin soft gray outlines only, NO black fill, NO heavy shading. LEFT panel with large bold GREEN CHECKMARK top-right: hips shifted significantly toward target, lower body clearly leading downswing, bold arrow showing strong lateral hip shift left, hands still held back (lagging). RIGHT panel with large bold RED X top-right: arms and club dramatically thrown over the top, very steep outside-in path, hips completely square with no shift, large steep arrow showing outside-in downswing path — extremely exaggerated over-the-top move. Soft gray minimal lines, white background.'},
 ];
+
+function scoreColor(s){return s>=90?'#16a34a':s>=70?'#2563eb':'#dc2626';}
+function scoreClass(s){return s>=90?'green':s>=70?'blue':'red';}
+function scoreLabel(s){return s>=90?'Pro':s>=70?'Advance':'Amatir';}
 
 function setStatus(msg,type=''){const el=document.getElementById('statusBar');if(!el)return;el.textContent=msg;el.className='status'+(type?' '+type:'');}
 function addMsg(role,html){const cm=document.getElementById('chatMsgs');const d=document.createElement('div');d.className=`msg ${role}`;d.innerHTML=`<div class="msg-label">${role==='user'?'Kamu':'SwingIQ Coach'}</div><div class="bubble ${role}">${html}</div>`;cm.appendChild(d);cm.scrollTop=cm.scrollHeight;return d;}
@@ -243,35 +280,30 @@ async function loadFiles(fileList){
 }
 
 async function classifyPhases(){
-  const imageContent=frames.map((f,i)=>({type:'image_url',image_url:{url:`data:image/jpeg;base64,${f.base64}`,detail:'low'}}));
-  const prompt=`You are a golf swing expert. I will show you ${frames.length} golf swing images. For EACH image, identify the golf swing phase based on the golfer's actual body and club position.
-
-Swing phases: Address, Takeaway, Backswing, Top of Swing, Downswing, Impact, Follow Through, Finish
-
-Respond ONLY with a raw JSON array (no markdown, no backticks) with exactly ${frames.length} items:
-[{"index":0,"phase":"<detected phase>","confidence":"high|medium|low"},...]
-
-Look at actual body position: club position, arm position, weight distribution, rotation degree.`;
+  const imageContent=frames.map(f=>({type:'image_url',image_url:{url:`data:image/jpeg;base64,${f.base64}`,detail:'low'}}));
+  const prompt=`You are a golf swing expert. Identify the golf swing phase of each image based on actual body/club position.
+Phases: Address, Takeaway, Backswing, Top of Swing, Downswing, Impact, Follow Through, Finish
+Respond ONLY with raw JSON array, exactly ${frames.length} items, no markdown:
+[{"index":0,"phase":"<phase>"},...]`;
   try{
-    const res=await fetch(PROXY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({service:'chat',payload:{model:'gpt-4o',max_tokens:300,messages:[{role:'user',content:[...imageContent,{type:'text',text:prompt}]}]}})});
+    const res=await fetch(PROXY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({service:'chat',payload:{model:'gpt-4o',max_tokens:200,messages:[{role:'user',content:[...imageContent,{type:'text',text:prompt}]}]}})});
     const data=await res.json();
     if(data.error)throw new Error(data.error.message);
     const raw=data.choices[0].message.content.replace(/```json|```/g,'').trim();
     const classified=JSON.parse(raw);
-    classified.forEach(c=>{
-      if(frames[c.index]) frames[c.index].phase=c.phase;
-    });
+    classified.forEach(c=>{if(frames[c.index])frames[c.index].phase=c.phase;});
     renderThumbs();
   }catch(e){
-    console.warn('Phase classification failed:',e.message);
     const fallback=['Address','Takeaway','Backswing','Top of Swing','Downswing','Impact','Follow Through','Finish','Bonus'];
-    frames.forEach((f,i)=>{ if(f.phase==='Menganalisa...') f.phase=fallback[i]||('Frame '+(i+1)); });
+    frames.forEach((f,i)=>{if(f.phase==='Menganalisa...')f.phase=fallback[i]||('Frame '+(i+1));});
     renderThumbs();
   }
 }
 
 function renderThumbs(){
-  const row=document.getElementById('thumbRow');row.innerHTML='';
+  const row=document.getElementById('thumbRow');
+  row.innerHTML='';
+  row.style.flexDirection='row';
   frames.forEach((f,i)=>{
     const d=document.createElement('div');d.className='thumb-item';
     d.innerHTML=`<img src="${f.dataUrl}" alt="${f.phase}"><div class="thumb-label">${f.phase}</div><button class="thumb-del" onclick="event.stopPropagation();frames.splice(${i},1);renderThumbs();">✕</button>`;
@@ -286,9 +318,28 @@ async function analyzeSwing(){
   setStatus('GPT-4o sedang menganalisa swing...','run');
   const tid=addTyping();
   const imageContent=frames.map(f=>({type:'image_url',image_url:{url:`data:image/jpeg;base64,${f.base64}`,detail:'high'}}));
-  const sys=`You are SwingIQ, expert AI golf coach. Analyze golf swing images carefully. For each image detect the actual swing phase from body position: Address (standing, club near ball), Takeaway (club moving back low), Backswing (club going up), Top of Swing (club highest point), Downswing (club coming down), Impact (club at ball), Follow Through (club past ball), Finish (full rotation). Respond ONLY with raw JSON no markdown no backticks: {"overall_score":<0-100>,"summary":"<2 sentences Bahasa Indonesia>","phases":[{"name":"<detected phase from actual image>","score":<0-100>,"note":"<short constructive Bahasa Indonesia>"}],"radar":{"setup":<0-100>,"backswing":<0-100>,"power":<0-100>,"impact":<0-100>,"follow_through":<0-100>,"balance":<0-100>},"angles":[{"phase":"<phase>","area":"<Bahasa Indonesia>","actual":"<value>","ideal":"<range>","status":"good|warn|bad","label":"Sudah baik|Bisa dioptimalkan|Perlu perhatian","impact":"<1 sentence Bahasa Indonesia>"}],"insight":"<2-3 sentences constructive Bahasa Indonesia>"} Provide 6-8 angles ordered by most impactful. Be specific and encouraging.`;
+
+  const sys=`You are SwingIQ, expert AI golf coach. Analyze golf swing images carefully.
+
+For each image, detect the swing phase from actual body/club position:
+- Address: standing upright, club near ball
+- Takeaway: club moving back, still low
+- Backswing: club going up, shoulder rotation starting
+- Top of Swing: club at highest point
+- Downswing: club coming down
+- Impact: club at ball contact point
+- Follow Through: club past ball
+- Finish: full rotation complete
+
+For angles, be specific and descriptive. Instead of just "Pinggul", say "Rotasi pinggul (sudut bukaan pinggul terhadap target line)". Explain what the measured value means physically and what improvement would look like.
+
+Respond ONLY with raw JSON, no markdown, no backticks:
+{"overall_score":<0-100>,"summary":"<2 sentences Bahasa Indonesia>","phases":[{"name":"<detected phase>","score":<0-100>,"note":"<short constructive Bahasa Indonesia>"}],"radar":{"setup":<0-100>,"backswing":<0-100>,"power":<0-100>,"impact":<0-100>,"follow_through":<0-100>,"balance":<0-100>},"angles":[{"phase":"<phase>","area":"<descriptive body area in Bahasa Indonesia, e.g. Rotasi pinggul (sudut bukaan ke target)>","actual":"<value with unit>","ideal":"<ideal range with unit>","status":"good|warn|bad","label":"Sudah baik|Bisa dioptimalkan|Perlu perhatian","impact":"<specific explanation: what this angle means, what consequence if wrong, how to improve to reach ideal in Bahasa Indonesia>"}],"insight":"<2-3 sentences constructive Bahasa Indonesia>"}
+
+Provide 6-8 angles, sort by most impactful first (worst status first). Be specific and encouraging.`;
+
   try{
-    const res=await fetch(PROXY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({service:'chat',payload:{model:'gpt-4o',max_tokens:1500,messages:[{role:'system',content:sys},{role:'user',content:[...imageContent,{type:'text',text:'Analyze these golf swing frames. Return JSON only.'}]}]}})});
+    const res=await fetch(PROXY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({service:'chat',payload:{model:'gpt-4o',max_tokens:2000,messages:[{role:'system',content:sys},{role:'user',content:[...imageContent,{type:'text',text:'Analyze these golf swing frames. Return JSON only.'}]}]}})});
     const data=await res.json();
     if(data.error)throw new Error(data.error.message);
     const raw=data.choices[0].message.content.replace(/```json|```/g,'').trim();
@@ -297,58 +348,127 @@ async function analyzeSwing(){
     renderReport(analysisData);
     chatHist=[{role:'user',content:'Analisa swing saya.'},{role:'assistant',content:JSON.stringify(analysisData)}];
     document.getElementById('chips').style.display='flex';
-    setStatus('Analisa selesai!','ok');
+    setStatus('Analisa selesai! Generating ilustrasi drill...','run');
+    await generateDrills();
+    setStatus('Selesai!','ok');
   }catch(e){removeTyping(tid);addMsg('ai','Error: '+e.message);setStatus('Error: '+e.message,'err');}
   document.getElementById('analyzeBtn').disabled=false;
 }
 
 function renderReport(d){
   document.getElementById('reportSection').style.display='flex';
+
   const oNum=document.getElementById('overallNum');
   oNum.textContent=d.overall_score;
-  oNum.style.color=d.overall_score>=90?'#16a34a':d.overall_score>=70?'#d97706':'#dc2626';
+  oNum.style.color=scoreColor(d.overall_score);
+
+  renderPhaseDash(d.phases||[]);
+
   const pg=document.getElementById('phaseGrid');pg.innerHTML='';
   (d.phases||[]).forEach(p=>{
-    const cls=p.score>=90?'good':p.score>=70?'warn':'bad';
-    const col=p.score>=90?'#16a34a':p.score>=70?'#d97706':'#dc2626';
-    pg.innerHTML+=`<div class="phase-card ${cls}"><div class="phase-name">${p.name}</div><div class="phase-score" style="color:${col};">${p.score}</div><div class="phase-note">${p.note}</div><div class="range-track"><div class="range-marker" style="left:${p.score}%;"></div></div><div class="range-labels" style="position:relative;"><span>0</span><span style="position:absolute;left:69%;transform:translateX(-50%);">70</span><span style="position:absolute;left:89%;transform:translateX(-50%);">90</span><span>100</span></div></div>`;
+    const cls=scoreClass(p.score);
+    const col=scoreColor(p.score);
+    pg.innerHTML+=`<div class="phase-card ${cls}">
+      <div class="phase-name">${p.name}</div>
+      <div class="phase-score" style="color:${col};">${p.score}</div>
+      <div class="phase-note">${p.note}</div>
+      <div class="range-track"><div class="range-marker" style="left:${p.score}%;"></div></div>
+      <div class="range-labels" style="position:relative;">
+        <span>0</span>
+        <span style="position:absolute;left:69%;transform:translateX(-50%);">70</span>
+        <span style="position:absolute;left:89%;transform:translateX(-50%);">90</span>
+        <span>100</span>
+      </div>
+    </div>`;
   });
-  renderAngles(d.angles||[]);
+
+  const sortedAngles=[...(d.angles||[])].sort((a,b)=>{
+    const order={bad:0,warn:1,good:2};
+    return (order[a.status]||1)-(order[b.status]||1);
+  });
+  renderAngles(sortedAngles);
+
   const ins=document.getElementById('insightBox');
   ins.innerHTML=`<strong>Coach insight:</strong> ${d.insight||d.summary}`;ins.style.display='block';
+
   renderDrillCards();
-  if(d.radar) renderRadar(d.radar, d.overall_score);
-  addMsg('ai',`<strong>Analisa selesai!</strong> Skor overall: <strong>${d.overall_score}/100</strong><br><br>${d.summary}`);
+
+  if(d.radar)renderRadar(d.radar,d.overall_score);
+
+  addMsg('ai',`<strong>Analisa selesai!</strong> Skor overall: <strong>${d.overall_score}/100</strong> (${scoreLabel(d.overall_score)})<br><br>${d.summary}`);
 }
 
-let radarChartInstance = null;
-function renderRadar(r, overallScore){
-  document.getElementById('radarCard').style.display='block';
-  const ctx = document.getElementById('radarChart').getContext('2d');
-  if(radarChartInstance) radarChartInstance.destroy();
+// Phase dashboard with golfer silhouette icons
+function renderPhaseDash(phases){
+  const dash=document.getElementById('phaseDash');
+  dash.innerHTML='';
+  const SWING_ORDER=['Address','Takeaway','Backswing','Top of Swing','Downswing','Impact','Follow Through','Finish'];
+  const phaseMap={};
+  phases.forEach(p=>phaseMap[p.name]=p);
 
-  let targetVal, targetLabel, targetColor, targetSolid;
-  if(overallScore >= 90){
-    targetVal=95; targetLabel='Target Pro (95)'; targetColor='rgba(22,163,74,0.5)'; targetSolid='#16a34a';
-  } else if(overallScore >= 70){
-    targetVal=85; targetLabel='Target Semi-Pro (85)'; targetColor='rgba(217,119,6,0.5)'; targetSolid='#d97706';
-  } else {
-    targetVal=70; targetLabel='Target Amatir (70)'; targetColor='rgba(220,38,38,0.5)'; targetSolid='#dc2626';
+  // Sort phases by swing order
+  const sorted=phases.slice().sort((a,b)=>{
+    const ia=SWING_ORDER.indexOf(a.name), ib=SWING_ORDER.indexOf(b.name);
+    return (ia===-1?99:ia)-(ib===-1?99:ib);
+  });
+
+  sorted.forEach(p=>{
+    const cls=scoreClass(p.score);
+    const lbl=scoreLabel(p.score);
+    const svgBody=getSwingSVG(p.name);
+    const item=document.createElement('div');item.className='pd-item';
+    item.innerHTML=`
+      <div class="pd-icon ${cls}">
+        <svg class="pd-svg" viewBox="0 0 36 48" fill="none" xmlns="http://www.w3.org/2000/svg">${svgBody}</svg>
+      </div>
+      <div class="pd-label ${cls}">${lbl}</div>
+      <div class="pd-name">${p.name}</div>`;
+    dash.appendChild(item);
+  });
+}
+
+function getSwingSVG(phase){
+  const col={'Address':'#6b7280','Takeaway':'#6b7280','Backswing':'#6b7280','Top of Swing':'#6b7280','Downswing':'#6b7280','Impact':'#6b7280','Follow Through':'#6b7280','Finish':'#6b7280'}[phase]||'#6b7280';
+  const svgs={
+    'Address':`<circle cx="18" cy="5" r="4" fill="${col}"/><line x1="18" y1="9" x2="18" y2="28" stroke="${col}" stroke-width="2.5" stroke-linecap="round"/><line x1="18" y1="28" x2="11" y2="44" stroke="${col}" stroke-width="2.5" stroke-linecap="round"/><line x1="18" y1="28" x2="25" y2="44" stroke="${col}" stroke-width="2.5" stroke-linecap="round"/><line x1="12" y1="16" x2="6" y2="26" stroke="${col}" stroke-width="2" stroke-linecap="round"/><line x1="24" y1="16" x2="30" y2="26" stroke="${col}" stroke-width="2" stroke-linecap="round"/>`,
+    'Takeaway':`<circle cx="18" cy="5" r="4" fill="${col}"/><line x1="18" y1="9" x2="17" y2="28" stroke="${col}" stroke-width="2.5" stroke-linecap="round"/><line x1="17" y1="28" x2="10" y2="44" stroke="${col}" stroke-width="2.5" stroke-linecap="round"/><line x1="17" y1="28" x2="24" y2="44" stroke="${col}" stroke-width="2.5" stroke-linecap="round"/><line x1="11" y1="15" x2="4" y2="20" stroke="${col}" stroke-width="2" stroke-linecap="round"/><line x1="23" y1="15" x2="29" y2="10" stroke="${col}" stroke-width="2" stroke-linecap="round"/>`,
+    'Backswing':`<circle cx="19" cy="5" r="4" fill="${col}"/><line x1="19" y1="9" x2="17" y2="28" stroke="${col}" stroke-width="2.5" stroke-linecap="round"/><line x1="17" y1="28" x2="10" y2="44" stroke="${col}" stroke-width="2.5" stroke-linecap="round"/><line x1="17" y1="28" x2="24" y2="44" stroke="${col}" stroke-width="2.5" stroke-linecap="round"/><line x1="10" y1="14" x2="5" y2="8" stroke="${col}" stroke-width="2" stroke-linecap="round"/><line x1="24" y1="14" x2="18" y2="4" stroke="${col}" stroke-width="2" stroke-linecap="round"/>`,
+    'Top of Swing':`<circle cx="20" cy="5" r="4" fill="${col}"/><line x1="20" y1="9" x2="17" y2="28" stroke="${col}" stroke-width="2.5" stroke-linecap="round"/><line x1="17" y1="28" x2="10" y2="44" stroke="${col}" stroke-width="2.5" stroke-linecap="round"/><line x1="17" y1="28" x2="24" y2="44" stroke="${col}" stroke-width="2.5" stroke-linecap="round"/><line x1="8" y1="12" x2="3" y2="6" stroke="${col}" stroke-width="2" stroke-linecap="round"/><line x1="22" y1="12" x2="30" y2="8" stroke="${col}" stroke-width="2" stroke-linecap="round"/>`,
+    'Downswing':`<circle cx="18" cy="5" r="4" fill="${col}"/><line x1="18" y1="9" x2="18" y2="28" stroke="${col}" stroke-width="2.5" stroke-linecap="round"/><line x1="18" y1="28" x2="11" y2="44" stroke="${col}" stroke-width="2.5" stroke-linecap="round"/><line x1="18" y1="28" x2="25" y2="44" stroke="${col}" stroke-width="2.5" stroke-linecap="round"/><line x1="11" y1="14" x2="7" y2="22" stroke="${col}" stroke-width="2" stroke-linecap="round"/><line x1="25" y1="14" x2="22" y2="6" stroke="${col}" stroke-width="2" stroke-linecap="round"/>`,
+    'Impact':`<circle cx="18" cy="5" r="4" fill="${col}"/><line x1="18" y1="9" x2="18" y2="28" stroke="${col}" stroke-width="2.5" stroke-linecap="round"/><line x1="18" y1="28" x2="11" y2="44" stroke="${col}" stroke-width="2.5" stroke-linecap="round"/><line x1="18" y1="28" x2="25" y2="44" stroke="${col}" stroke-width="2.5" stroke-linecap="round"/><line x1="10" y1="15" x2="4" y2="22" stroke="${col}" stroke-width="2" stroke-linecap="round"/><line x1="26" y1="15" x2="30" y2="24" stroke="${col}" stroke-width="2" stroke-linecap="round"/>`,
+    'Follow Through':`<circle cx="17" cy="5" r="4" fill="${col}"/><line x1="17" y1="9" x2="18" y2="28" stroke="${col}" stroke-width="2.5" stroke-linecap="round"/><line x1="18" y1="28" x2="13" y2="44" stroke="${col}" stroke-width="2.5" stroke-linecap="round"/><line x1="18" y1="28" x2="26" y2="44" stroke="${col}" stroke-width="2.5" stroke-linecap="round"/><line x1="10" y1="15" x2="6" y2="24" stroke="${col}" stroke-width="2" stroke-linecap="round"/><line x1="24" y1="15" x2="30" y2="8" stroke="${col}" stroke-width="2" stroke-linecap="round"/>`,
+    'Finish':`<circle cx="16" cy="5" r="4" fill="${col}"/><line x1="16" y1="9" x2="19" y2="28" stroke="${col}" stroke-width="2.5" stroke-linecap="round"/><line x1="19" y1="28" x2="15" y2="44" stroke="${col}" stroke-width="2.5" stroke-linecap="round"/><line x1="19" y1="28" x2="27" y2="42" stroke="${col}" stroke-width="2.5" stroke-linecap="round"/><line x1="9" y1="14" x2="6" y2="22" stroke="${col}" stroke-width="2" stroke-linecap="round"/><line x1="23" y1="14" x2="30" y2="6" stroke="${col}" stroke-width="2" stroke-linecap="round"/>`,
+  };
+  return svgs[phase]||svgs['Address'];
+}
+
+let radarChartInstance=null;
+function renderRadar(r,overallScore){
+  document.getElementById('radarCard').style.display='block';
+  const ctx=document.getElementById('radarChart').getContext('2d');
+  if(radarChartInstance)radarChartInstance.destroy();
+
+  let targetVal,targetLabel,targetSolid,targetBg;
+  if(overallScore>=90){
+    targetVal=95;targetLabel='Target Pro (95)';targetSolid='#16a34a';targetBg='rgba(22,163,74,0.06)';
+  }else if(overallScore>=70){
+    targetVal=85;targetLabel='Target Advance (85)';targetSolid='#2563eb';targetBg='rgba(37,99,235,0.06)';
+  }else{
+    targetVal=70;targetLabel='Target Advance (70)';targetSolid='#dc2626';targetBg='rgba(220,38,38,0.06)';
   }
 
-  // Update legend labels
   const legendEl=document.getElementById('radarLegend');
-  if(legendEl) legendEl.innerHTML=`
-    <span style="display:flex;align-items:center;gap:4px;font-size:11px;color:var(--muted);"><span style="width:10px;height:3px;background:#2563eb;border-radius:2px;display:inline-block;"></span>Swing kamu</span>
-    <span style="display:flex;align-items:center;gap:4px;font-size:11px;color:var(--muted);"><span style="width:10px;height:3px;border-radius:2px;display:inline-block;background:${targetSolid};"></span>${targetLabel}</span>`;
+  if(legendEl)legendEl.innerHTML=`
+    <span style="display:flex;align-items:center;gap:4px;font-size:11px;color:var(--muted);"><span style="width:10px;height:3px;background:#111827;border-radius:2px;display:inline-block;"></span>Swing kamu</span>
+    <span style="display:flex;align-items:center;gap:4px;font-size:11px;color:var(--muted);"><span style="width:10px;height:3px;background:${targetSolid};border-radius:2px;display:inline-block;"></span>${targetLabel}</span>`;
 
-  radarChartInstance = new Chart(ctx,{
+  radarChartInstance=new Chart(ctx,{
     type:'radar',
     data:{
       labels:['Setup','Backswing','Power','Impact','Follow Through','Keseimbangan'],
       datasets:[
-        {label:'Swing kamu',data:[r.setup,r.backswing,r.power,r.impact,r.follow_through,r.balance],borderColor:'#2563eb',backgroundColor:'rgba(37,99,235,0.12)',borderWidth:2,pointBackgroundColor:'#2563eb',pointRadius:4},
-        {label:targetLabel,data:[targetVal,targetVal,targetVal,targetVal,targetVal,targetVal],borderColor:targetSolid,backgroundColor:targetColor.replace('0.5','0.06').replace('0.45','0.06'),borderWidth:1.5,pointBackgroundColor:targetSolid,pointRadius:3,borderDash:[4,3]}
+        {label:'Swing kamu',data:[r.setup,r.backswing,r.power,r.impact,r.follow_through,r.balance],borderColor:'#111827',backgroundColor:'rgba(17,24,39,0.08)',borderWidth:2,pointBackgroundColor:'#111827',pointRadius:4},
+        {label:targetLabel,data:[targetVal,targetVal,targetVal,targetVal,targetVal,targetVal],borderColor:targetSolid,backgroundColor:targetBg,borderWidth:1.5,pointBackgroundColor:targetSolid,pointRadius:3,borderDash:[4,3]}
       ]
     },
     options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{r:{min:0,max:100,ticks:{stepSize:25,font:{size:10},color:'#9ca3af',backdropColor:'transparent'},grid:{color:'rgba(156,163,175,0.15)'},angleLines:{color:'rgba(156,163,175,0.15)'},pointLabels:{font:{size:11},color:'#6b7280'}}}}
@@ -359,11 +479,15 @@ function renderAngles(angles){
   const ar=document.getElementById('angleRows');ar.innerHTML='';
   const toShow=showingAll?angles:angles.slice(0,3);
   toShow.forEach(a=>{
-    const col=a.status==='good'?'#16a34a':a.status==='bad'?'#dc2626':'#d97706';
+    const col=a.status==='good'?'#16a34a':a.status==='bad'?'#dc2626':'#2563eb';
     const item=document.createElement('div');item.className='angle-item';
     item.innerHTML=`<div class="angle-header" onclick="const det=this.nextElementSibling;det.classList.toggle('open');this.querySelector('.chv').style.transform=det.classList.contains('open')?'rotate(180deg)':'';">
       <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:0;"><span class="angle-phase">${a.phase}</span><span style="font-size:12px;font-weight:500;">${a.area}</span></div>
-      <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;"><div style="text-align:right;"><div style="font-size:12px;font-weight:500;color:${col};">${a.actual}</div><div style="font-size:10px;color:var(--muted);">ideal ${a.ideal}</div></div><span class="pill ${a.status}">${a.label}</span><span class="chv" style="font-size:10px;color:var(--muted);transition:transform .2s;">▼</span></div>
+      <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+        <div style="text-align:right;"><div style="font-size:12px;font-weight:500;color:${col};">${a.actual}</div><div style="font-size:10px;color:var(--muted);">ideal ${a.ideal}</div></div>
+        <span class="pill ${a.status}">${a.label}</span>
+        <span class="chv" style="font-size:10px;color:var(--muted);transition:transform .2s;">▼</span>
+      </div>
     </div><div class="angle-detail">${a.impact}</div>`;
     ar.appendChild(item);
   });
@@ -377,37 +501,46 @@ function renderDrillCards(){
   const dg=document.getElementById('drillGrid');dg.innerHTML='';
   drillDefs.forEach((d,i)=>{
     const card=document.createElement('div');card.className='drill-card';card.id=`drill-${i}`;
-    card.innerHTML=`<div class="drill-placeholder" id="dimg-${i}"><span style="font-size:22px;opacity:.3;">🏌️</span><span>Klik Generate untuk ilustrasi AI</span></div>
-      <div class="drill-body"><div class="drill-num">${d.num}</div><div class="drill-title">${d.title}</div><div class="drill-desc">${d.desc}</div>
-      <button class="btn w-full" style="font-size:11px;padding:5px;" id="dregen-${i}" onclick="generateOneDrill(${i})">↺ Generate ilustrasi</button></div>`;
+    card.innerHTML=`<div class="drill-generating" id="dimg-${i}">
+        <div class="spinner"></div>
+        <div style="color:white;font-size:11px;text-align:center;padding:0 12px;">DALL-E 3 generating...<br>~20 detik</div>
+      </div>
+      <div class="drill-body">
+        <div class="drill-num">${d.num}</div>
+        <div class="drill-title">${d.title}</div>
+        <div class="drill-desc">${d.desc}</div>
+        <button class="btn w-full" style="font-size:11px;padding:5px;" id="dregen-${i}" onclick="generateOneDrill(${i})">↺ Generate ulang</button>
+      </div>`;
     dg.appendChild(card);
   });
 }
 
 async function generateDrills(){
-  document.getElementById('genDrillBtn').disabled=true;
-  for(let i=0;i<drillDefs.length;i++){await generateOneDrill(i);await new Promise(ok=>setTimeout(ok,500));}
-  document.getElementById('genDrillBtn').disabled=false;
+  const drillStatusEl=document.getElementById('drillStatus');
+  for(let i=0;i<drillDefs.length;i++){
+    if(drillStatusEl)drillStatusEl.textContent=`Generating ${i+1}/${drillDefs.length}...`;
+    await generateOneDrill(i);
+    await new Promise(ok=>setTimeout(ok,400));
+  }
+  if(drillStatusEl)drillStatusEl.textContent='';
 }
 
 async function generateOneDrill(idx){
   const wrap=document.getElementById(`dimg-${idx}`);
   const btn=document.getElementById(`dregen-${idx}`);
+  if(!wrap)return;
   if(btn)btn.disabled=true;
   wrap.className='drill-generating';
-  wrap.innerHTML=`<div class="spinner"></div><div style="color:white;font-size:11px;text-align:center;padding:0 12px;">DALL-E 3 generating...<br>~20 detik</div>`;
-  setStatus(`Generating "${drillDefs[idx].title}"...`,'run');
+  wrap.innerHTML=`<div class="spinner"></div><div style="color:white;font-size:11px;text-align:center;padding:0 12px;">DALL-E 3...<br>${drillDefs[idx].title}</div>`;
   try{
     const res=await fetch(PROXY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({service:'dalle',payload:{model:'dall-e-3',prompt:drillDefs[idx].prompt,n:1,size:'1024x1024',quality:'standard',style:'natural'}})});
     const data=await res.json();
     if(data.error)throw new Error(data.error.message);
     const img=document.createElement('img');img.src=data.data[0].url;img.className='drill-img';img.alt=drillDefs[idx].title;
     wrap.replaceWith(img);
-    setStatus(`"${drillDefs[idx].title}" berhasil!`,'ok');
   }catch(e){
     wrap.className='drill-placeholder';
-    wrap.innerHTML=`<span style="font-size:18px;">⚠️</span><span style="font-size:11px;color:#dc2626;text-align:center;padding:0 8px;">${e.message}</span>`;
-    setStatus('Error: '+e.message,'err');
+    wrap.innerHTML=`<span style="font-size:16px;">⚠️</span><span style="font-size:11px;color:#dc2626;text-align:center;padding:0 8px;">${e.message}</span>`;
   }
   if(btn)btn.disabled=false;
 }
@@ -434,6 +567,7 @@ function askQ(q){document.getElementById('chatInput').value=q;sendChat();}
 
 function resetAll(){
   frames=[];analysisData=null;chatHist=[];showingAll=false;
+  if(radarChartInstance){radarChartInstance.destroy();radarChartInstance=null;}
   document.getElementById('thumbRow').innerHTML='';
   document.getElementById('analyzeSection').style.display='none';
   document.getElementById('reportSection').style.display='none';
